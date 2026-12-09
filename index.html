@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossnote</title>
+<meta name="claude:search" content="Crossnote makes a personal crossword for one person. You type answers and clues about them, add a hidden word and a closing message, and get a puzzle they solve on their phone. Finishing the grid reveals the message. A crossword maker, puzzle gift and greeting card in one page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one phone-width column. Editor is a form; player is grid, clue bar, keyboard. */
+  --paper: #f3f5f8;
+  --card: #ffffff;
+  --ink: #14213d;
+  --muted: #5d6880;
+  --line: #c9d0dc;
+  --accent: #f4b400;
+  --accent-soft: #fde9a6;
+  --block: #14213d;
+  --good: #1f8a4c;
+  --bad: #c8372d;
+  --display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0f1626; --card: #1a2338; --ink: #eef1f7; --muted: #9aa5bd; --line: #33405c;
+    --accent: #f4b400; --accent-soft: #5a4a12; --block: #0f1626; --good: #4cc37f; --bad: #ff7a6e;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f1626; --card: #1a2338; --ink: #eef1f7; --muted: #9aa5bd; --line: #33405c;
+  --accent: #f4b400; --accent-soft: #5a4a12; --block: #0f1626; --good: #4cc37f; --bad: #ff7a6e;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; -webkit-text-size-adjust: 100%; }
+main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 18px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.1; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 700; font-size: 18px; margin: 0; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn { border: 1.5px solid var(--ink); background: var(--card); border-radius: 10px; padding: 11px 16px; font-weight: 700; min-height: 46px; }
+.btn.primary { background: var(--ink); color: var(--paper); }
+.btn.quiet { border-color: var(--line); font-weight: 400; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row > .grow { flex: 1 1 140px; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+input, textarea { font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line); border-radius: 8px; padding: 10px; width: 100%; min-width: 0; }
+textarea { resize: vertical; min-height: 64px; }
+.entry { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr) 40px; gap: 6px; align-items: center; }
+.entry input.ans { text-transform: uppercase; font-weight: 700; letter-spacing: .04em; }
+.entry button { border: 0; background: transparent; min-height: 40px; font-size: 20px; color: var(--muted); border-radius: 8px; }
+.entries { display: flex; flex-direction: column; gap: 8px; }
+.msg { border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.msg.err { background: color-mix(in srgb, var(--bad) 14%, var(--card)); border: 1px solid var(--bad); }
+.msg.note { background: var(--accent-soft); border: 1px solid var(--accent); }
+
+/* Player */
+#play main { padding-bottom: 250px; }
+.gridwrap { display: flex; justify-content: center; }
+.grid { box-sizing: content-box; position: relative; background: var(--block); border: 2px solid var(--block); border-radius: 6px; }
+.cell { position: absolute; background: var(--card); border: 0; padding: 0; margin: 0; border-radius: 2px; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 700; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.cell.inword { background: var(--accent-soft); }
+.cell.cur { background: var(--accent); color: #14213d; }
+.cell.wrong { color: var(--bad); text-decoration: line-through; }
+.cell.done { color: var(--good); }
+.cell .n { position: absolute; top: 1px; left: 2px; font-family: var(--body); font-weight: 400; font-size: 9px; line-height: 1; color: var(--muted); }
+.cell.cur .n { color: #14213d; }
+.cell .ring { position: absolute; inset: 1px 5px 5px 1px; border: 1.5px solid var(--muted); border-radius: 50%; pointer-events: none; }
+.cell .k { position: absolute; bottom: 0; right: 2px; font-family: var(--body); font-weight: 700; font-size: 9px; line-height: 1.1; color: var(--muted); }
+.slots { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+.slot { width: 34px; height: 40px; border: 1.5px solid var(--muted); border-radius: 50% / 42%; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 700; font-size: 18px; position: relative; background: var(--card); }
+.slot small { position: absolute; bottom: -1px; right: 3px; font-size: 9px; color: var(--muted); font-family: var(--body); }
+.clues { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.clues ol { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.clues li button { width: 100%; text-align: left; border: 0; background: transparent; padding: 6px 8px; border-radius: 8px; display: grid; grid-template-columns: 26px 1fr; gap: 4px; }
+.clues li button b { font-variant-numeric: tabular-nums; }
+.clues li.on button { background: var(--accent-soft); }
+.clues li.solved button { color: var(--muted); text-decoration: line-through; }
+.dock { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); z-index: 5; }
+.dock-in { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.cluebar { display: grid; grid-template-columns: 44px 1fr 44px; gap: 4px; align-items: center; background: var(--accent-soft); border-radius: 10px; min-height: 48px; }
+.cluebar button { border: 0; background: transparent; height: 48px; font-size: 22px; }
+.cluebar div { font-size: 15px; line-height: 1.25; padding: 4px 0; }
+.kb { display: flex; flex-direction: column; gap: 5px; }
+.kb .r { display: flex; gap: 4px; justify-content: center; }
+.kb button { flex: 1 1 0; max-width: 52px; height: 42px; border: 0; border-radius: 6px; background: var(--paper); font-weight: 700; font-size: 16px; padding: 0; touch-action: manipulation; }
+.kb button.wide { flex: 1.6 1 0; max-width: 80px; font-size: 18px; }
+.kb button:active { background: var(--accent); color: #14213d; }
+.over { position: fixed; inset: 0; background: color-mix(in srgb, var(--ink) 55%, transparent); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 20; }
+.over .card { max-width: 440px; width: 100%; text-align: left; gap: 14px; padding: 22px; max-height: 90%; overflow: auto; }
+.over .note-text { font-size: 20px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reveal { font-family: var(--display); font-weight: 700; font-size: 28px; letter-spacing: .12em; color: var(--ink); background: var(--accent); border-radius: 8px; padding: 6px 12px; align-self: flex-start; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; width: 100%; height: 100%; }
+#shareOut { font-size: 13px; word-break: break-all; }
+@media (prefers-reduced-motion: no-preference) {
+  .cell.pop { animation: pop .35s ease-out; }
+  @keyframes pop { 40% { transform: scale(1.12); } }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ Editor ============ -->
+<div id="make">
+<main>
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1>Make a crossword about someone</h1>
+    <p class="muted">Write clues only they would get. They solve it on their phone, and the finished grid shows your message.</p>
+  </header>
+
+  <section class="card">
+    <div class="row">
+      <label class="grow">For <input id="fTo" maxlength="30" autocomplete="off"></label>
+      <label class="grow">From <input id="fFrom" maxlength="30" autocomplete="off"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Answers and clues</h2>
+    <p class="small muted">4 to 16 answers. Letters A to Z, up to 13 letters each. Spaces are fine.</p>
+    <div class="entries" id="entries"></div>
+    <button class="btn quiet" id="addRow" type="button">Add an answer</button>
+  </section>
+
+  <section class="card">
+    <h2>The ending</h2>
+    <label>Hidden word (optional). Circled squares in the grid will spell it.
+      <input id="fSecret" maxlength="14" autocomplete="off" style="text-transform:uppercase;font-weight:700;letter-spacing:.04em">
+    </label>
+    <label>Message shown when the puzzle is solved
+      <textarea id="fMsg" maxlength="400"></textarea>
+    </label>
+  </section>
+
+  <div id="makeMsg" class="msg err" hidden></div>
+  <button class="btn primary" id="build" type="button">Build the puzzle</button>
+
+  <section class="card">
+    <h2>Got a puzzle code?</h2>
+    <div class="row">
+      <input id="fCode" class="grow" placeholder="Paste the code here" autocomplete="off" style="flex:1 1 180px">
+      <button class="btn quiet" id="openCode" type="button">Open</button>
+    </div>
+  </section>
+</main>
+</div>
+
+<!-- ============ Player ============ -->
+<div id="play" hidden>
+<main>
+  <header style="display:flex;flex-direction:column;gap:4px">
+    <h1 id="pTitle"></h1>
+    <p class="muted" id="pFrom"></p>
+  </header>
+
+  <section class="card" id="creatorBar" hidden>
+    <p class="small">This is what they will see. Each build arranges the grid differently.</p>
+    <div class="row">
+      <button class="btn primary grow" id="share" type="button">Copy link</button>
+      <button class="btn grow" id="reshuffle" type="button">New arrangement</button>
+      <button class="btn grow" id="edit" type="button">Edit clues</button>
+    </div>
+    <p id="shareOut" class="muted" hidden></p>
+  </section>
+
+  <div class="gridwrap"><div class="grid" id="grid"></div></div>
+
+  <section id="slotSec" hidden style="display:flex;flex-direction:column;gap:8px;align-items:center">
+    <p class="small muted">The circled squares spell a hidden word.</p>
+    <div class="slots" id="slots"></div>
+  </section>
+
+  <div class="row">
+    <button class="btn quiet grow" id="check" type="button">Check my letters</button>
+    <button class="btn quiet grow" id="makeOwn" type="button">Make your own</button>
+  </div>
+
+  <section class="clues">
+    <div><h2>Across</h2><ol id="clA"></ol></div>
+    <div><h2>Down</h2><ol id="clD"></ol></div>
+  </section>
+</main>
+
+<div class="dock">
+  <div class="dock-in">
+    <div class="cluebar">
+      <button id="prev" type="button" aria-label="Previous clue">&#8249;</button>
+      <div id="curClue"></div>
+      <button id="next" type="button" aria-label="Next clue">&#8250;</button>
+    </div>
+    <div class="kb" id="kb"></div>
+  </div>
+</div>
+
+<div class="over" id="over" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+    <h2 id="ovTitle">Solved</h2>
+    <div class="reveal" id="ovSecret" hidden></div>
+    <p class="note-text" id="ovMsg"></p>
+    <p class="muted" id="ovFrom"></p>
+    <div class="row">
+      <button class="btn primary grow" id="ovMake" type="button">Make one for someone</button>
+      <button class="btn quiet grow" id="ovClose" type="button">Back to the grid</button>
+    </div>
+  </div>
+</div>
+</div>
+<canvas id="confetti" hidden></canvas>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+/* ---------- text helpers ---------- */
+const clean = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
+function enumeration(raw) {
+  const parts = (raw || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+  return parts.length > 1 ? " (" + parts.map(p => p.length).join(",") + ")" : "";
+}
+
+/* ---------- layout generator ---------- */
+// Places words so they cross like a newspaper crossword: every word shares
+// at least one square with another, and no two words run side by side.
+function tryLayout(words) {
+  const grid = new Map(), dirs = new Map(), placed = [];
+  let minR = 0, maxR = 0, minC = 0, maxC = 0, crossings = 0;
+  const key = (r, c) => r * 1000 + c;
+  const put = (i, r, c, d) => {
+    const w = words[i], dr = d ? 1 : 0, dc = d ? 0 : 1;
+    for (let k = 0; k < w.length; k++) {
+      const kk = key(r + dr * k, c + dc * k);
+      if (grid.has(kk)) crossings++;
+      grid.set(kk, w[k]);
+      dirs.set(kk, (dirs.get(kk) || 0) | (d ? 2 : 1));
+    }
+    const er = r + dr * (w.length - 1), ec = c + dc * (w.length - 1);
+    if (!placed.length) { minR = r; maxR = er; minC = c; maxC = ec; }
+    else { minR = Math.min(minR, r); maxR = Math.max(maxR, er); minC = Math.min(minC, c); maxC = Math.max(maxC, ec); }
+    placed.push({ i, r, c, d });
+  };
+  const valid = (w, r, c, d) => {
+    const dr = d ? 1 : 0, dc = d ? 0 : 1;
+    if (grid.has(key(r - dr, c - dc)) || grid.has(key(r + dr * w.length, c + dc * w.length))) return 0;
+    let x = 0;
+    for (let k = 0; k < w.length; k++) {
+      const rr = r + dr * k, cc = c + dc * k, kk = key(rr, cc), g = grid.get(kk);
+      if (g !== undefined) {
+        if (g !== w[k] || (dirs.get(kk) & (d ? 2 : 1))) return 0;
+        x++;
+      } else if (grid.has(key(rr + dc, cc + dr)) || grid.has(key(rr - dc, cc - dr))) return 0;
+    }
+    return x > 0 && x < w.length ? x : 0;
+  };
+  const order = words.map((w, i) => ({ i, s: w.length + Math.random() * 3 })).sort((a, b) => b.s - a.s).map(o => o.i);
+  put(order[0], 500, 500, Math.random() < 0.3 ? 1 : 0);
+  let queue = order.slice(1), progress = true;
+  while (queue.length && progress) {
+    progress = false;
+    const rest = [];
+    for (const i of queue) {
+      const w = words[i];
+      let best = null, bestS = -1e9;
+      for (const [kk, ch] of grid) {
+        const r = Math.floor(kk / 1000), c = kk % 1000;
+        for (let k = 0; k < w.length; k++) {
+          if (w[k] !== ch) continue;
+          for (let d = 0; d < 2; d++) {
+            const sr = r - (d ? k : 0), sc = c - (d ? 0 : k);
+            const x = valid(w, sr, sc, d);
+            if (!x) continue;
+            const er = sr + (d ? w.length - 1 : 0), ec = sc + (d ? 0 : w.length - 1);
+            const h = Math.max(maxR, er) - Math.min(minR, sr) + 1, wd = Math.max(maxC, ec) - Math.min(minC, sc) + 1;
+            const grow = h * wd - (maxR - minR + 1) * (maxC - minC + 1);
+            const s = x * 7 - grow * 0.3 - Math.max(0, wd - 11) * 5 + Math.random() * 3;
+            if (s > bestS) { bestS = s; best = [sr, sc, d]; }
+          }
+        }
+      }
+      if (best) { put(i, best[0], best[1], best[2]); progress = true; } else rest.push(i);
+    }
+    queue = rest;
+  }
+  const h = maxR - minR + 1, w = maxC - minC + 1;
+  return {
+    score: placed.length * 10000 + crossings * 45 - h * w - Math.max(0, w - 11) * 80 - Math.max(0, h - 15) * 25,
+    missing: queue, rows: h, cols: w,
+    placed: placed.map(p => ({ i: p.i, r: p.r - minR, c: p.c - minC, d: p.d }))
+  };
+}
+function bestLayout(words, ms) {
+  const t0 = performance.now();
+  let best = null, n = 0;
+  while (n < 40 || performance.now() - t0 < ms) {
+    const L = tryLayout(words);
+    if (!best || L.score > best.score) best = L;
+    if (++n > 4000) break;
+  }
+  return best;
+}
+function pickSecret(puz, secret) {
+  if (!secret) return [];
+  const byLetter = {};
+  for (const [k, ch] of Object.entries(puz.sol)) (byLetter[ch] = byLetter[ch] || []).push(k);
+  for (const ch in byLetter) byLetter[ch].sort(() => Math.random() - 0.5);
+  const out = [];
+  for (const ch of secret) {
+    const list = byLetter[ch];
+    if (!list || !list.length) return null;
+    out.push(list.pop().split(",").map(Number));
+  }
+  return out;
+}
+
+/* ---------- puzzle model ---------- */
+// data: { t, f, m, h, w: [[rawAnswer, clue, r, c, d], ...], s: [[r, c], ...] }
+function buildPuzzle(data) {
+  const sol = {}, starts = {};
+  let rows = 0, cols = 0;
+  const words = data.w.map(([raw, clue, r, c, d]) => {
+    const a = clean(raw), cells = [];
+    for (let k = 0; k < a.length; k++) {
+      const rr = r + (d ? k : 0), cc = c + (d ? 0 : k);
+      sol[rr + "," + cc] = a[k]; cells.push(rr + "," + cc);
+      rows = Math.max(rows, rr + 1); cols = Math.max(cols, cc + 1);
+    }
+    starts[r + "," + c] = 1;
+    return { a, clue: clue + enumeration(raw), r, c, d, cells };
+  });
+  let n = 0; const num = {};
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (starts[r + "," + c]) num[r + "," + c] = ++n;
+  words.forEach(w => { w.n = num[w.r + "," + w.c]; });
+  words.sort((x, y) => x.d - y.d || x.n - y.n);
+  return { data, sol, rows, cols, words, num };
+}
+
+/* ---------- share code: JSON -> (deflate) -> base62 ---------- */
+const B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+function toB62(bytes) {
+  let n = 1n; for (const b of bytes) n = (n << 8n) | BigInt(b);
+  let s = ""; while (n > 0n) { s = B62[Number(n % 62n)] + s; n /= 62n; }
+  return s;
+}
+function fromB62(s) {
+  let n = 0n; for (const ch of s) { const v = B62.indexOf(ch); if (v < 0) throw new Error("bad code"); n = n * 62n + BigInt(v); }
+  const out = []; while (n > 1n) { out.push(Number(n & 255n)); n >>= 8n; }
+  return new Uint8Array(out.reverse());
+}
+async function pipe(bytes, stream) {
+  const w = stream.writable.getWriter(); w.write(bytes); w.close();
+  return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+}
+async function encodePuzzle(data) {
+  const raw = new TextEncoder().encode(JSON.stringify(data));
+  try {
+    if (typeof CompressionStream === "function") return "z" + toB62(await pipe(raw, new CompressionStream("deflate-raw")));
+  } catch (e) {}
+  return "u" + toB62(raw);
+}
+async function decodePuzzle(code) {
+  code = code.trim().replace(/^.*#/, "").replace(/^p-/, "");
+  let bytes = fromB62(code.slice(1));
+  if (code[0] === "z") bytes = await pipe(bytes, new DecompressionStream("deflate-raw"));
+  else if (code[0] !== "u") throw new Error("bad code");
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+  if (!data || !Array.isArray(data.w) || !data.w.length) throw new Error("bad code");
+  return data;
+}
+
+/* ---------- editor ---------- */
+const SAMPLE = {
+  to: "Sam", from: "Alex", secret: "BESTIE",
+  msg: "Happy birthday, Sam. Dinner is on me this Saturday.",
+  items: [
+    ["PANCAKES", "What you burn every Sunday morning"],
+    ["LISBON", "City where we got lost for six hours"],
+    ["BISCUIT", "The dog who thinks he owns the sofa"],
+    ["KARAOKE", "Your idea of a quiet night out"],
+    ["UMBRELLA", "You never bring one and always need one"],
+    ["TENT", "It collapsed on us at 3 a.m."],
+    ["SCRABBLE", "The game you refuse to lose"],
+    ["ICE CREAM", "Your answer to every bad day"]
+  ]
+};
+let draft = store.get("cn-draft") || SAMPLE;
+function addEntry(a, c) {
+  const row = document.createElement("div");
+  row.className = "entry";
+  row.innerHTML = '<input class="ans" maxlength="20" placeholder="ANSWER" autocomplete="off" autocapitalize="characters" aria-label="Answer">' +
+    '<input class="clu" maxlength="90" placeholder="Clue" autocomplete="off" aria-label="Clue">' +
+    '<button type="button" aria-label="Remove this answer">&times;</button>';
+  row.children[0].value = a || ""; row.children[1].value = c || "";
+  row.children[2].onclick = () => { row.remove(); saveDraft(); };
+  $("entries").appendChild(row);
+}
+function loadDraft() {
+  $("fTo").value = draft.to || ""; $("fFrom").value = draft.from || "";
+  $("fSecret").value = draft.secret || ""; $("fMsg").value = draft.msg || "";
+  $("entries").innerHTML = "";
+  (draft.items || []).forEach(([a, c]) => addEntry(a, c));
+}
+function readDraft() {
+  return {
+    to: $("fTo").value.trim(), from: $("fFrom").value.trim(),
+    secret: $("fSecret").value.trim(), msg: $("fMsg").value.trim(),
+    items: [...$("entries").children].map(r => [r.children[0].value.trim(), r.children[1].value.trim()])
+  };
+}
+function saveDraft() { draft = readDraft(); store.set("cn-draft", draft); }
+$("make").addEventListener("input", saveDraft);
+$("addRow").onclick = () => {
+  if ($("entries").children.length >= 16) return fail("16 answers is the limit.");
+  addEntry("", ""); $("entries").lastChild.children[0].focus();
+};
+function fail(text) { const m = $("makeMsg"); m.textContent = text; m.hidden = false; m.scrollIntoView({ block: "center", behavior: "smooth" }); return null; }
+
+function generate() {
+  saveDraft();
+  $("makeMsg").hidden = true;
+  const items = draft.items.filter(([a, c]) => a || c);
+  const seen = new Set();
+  for (const [a, c] of items) {
+    const w = clean(a);
+    if (w.length < 2) return fail('"' + (a || c) + '" needs an answer of at least 2 letters.');
+    if (w.length > 13) return fail(a + " is longer than 13 letters. A shorter answer fits a phone screen.");
+    if (!c) return fail(a + " needs a clue.");
+    if (seen.has(w)) return fail(a + " appears twice.");
+    seen.add(w);
+  }
+  if (items.length < 4) return fail("Add at least 4 answers.");
+  if (items.length > 16) return fail("16 answers is the limit.");
+  const words = items.map(([a]) => clean(a));
+  const L = bestLayout(words, 300);
+  if (L.missing.length) {
+    return fail("These answers share no usable letters with the rest and could not be fitted: " +
+      L.missing.map(i => items[i][0]).join(", ") + ". Change them or add answers with letters in common.");
+  }
+  const data = {
+    t: draft.to, f: draft.from, m: draft.msg, h: "",
+    w: L.placed.map(p => [items[p.i][0], items[p.i][1], p.r, p.c, p.d]), s: []
+  };
+  const secret = clean(draft.secret);
+  if (secret) {
+    const s = pickSecret(buildPuzzle(data), secret);
+    if (!s) {
+      const have = {}; words.join("").split("").forEach(ch => have[ch] = 1);
+      const lack = [...new Set(secret.split("").filter(ch => !have[ch]))];
+      return fail(lack.length
+        ? "The hidden word needs the letter" + (lack.length > 1 ? "s " : " ") + lack.join(", ") + ", which no answer contains. Add an answer with it or change the hidden word."
+        : "The grid does not have enough squares with the right letters for the hidden word. Add an answer or shorten the hidden word.");
+    }
+    data.h = secret; data.s = s;
+  }
+  return data;
+}
+$("build").onclick = async () => {
+  const data = generate();
+  if (data) await openPuzzle(data, true);
+};
+$("openCode").onclick = async () => {
+  try { await openPuzzle(await decodePuzzle($("fCode").value), false); }
+  catch (e) { fail("That code could not be read. Copy the whole code and try again."); }
+};
+
+/* ---------- player ---------- */
+let P = null, fill = {}, sel = null, code = "", creator = false, solved = false;
+const progKey = () => "cn-prog-" + code.slice(0, 40);
+
+async function openPuzzle(data, isCreator) {
+  P = buildPuzzle(data); creator = isCreator; solved = false;
+  code = await encodePuzzle(data);
+  fill = (!isCreator && store.get(progKey())) || {};
+  for (const k in fill) if (!(k in P.sol)) delete fill[k];
+  $("pTitle").textContent = data.t ? "A crossword for " + data.t : "A crossword for you";
+  $("pFrom").textContent = data.f ? "From " + data.f : ""; $("pFrom").hidden = !data.f;
+  $("creatorBar").hidden = !isCreator; $("shareOut").hidden = true;
+  $("makeOwn").hidden = isCreator;
+  $("make").hidden = true; $("play").hidden = false; $("over").hidden = true;
+  try { history.replaceState(null, "", "#p-" + code); } catch (e) { location.hash = "p-" + code; }
+  renderClues(); renderGrid(); renderSlots();
+  const first = P.words.find(w => w.cells.some(k => !fill[k])) || P.words[0];
+  select(first, first.cells.find(k => !fill[k]) || first.cells[0]);
+  window.scrollTo(0, 0);
+  checkSolved(true);
+}
+function showMake() {
+  $("play").hidden = true; $("make").hidden = false;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  loadDraft(); window.scrollTo(0, 0);
+}
+function renderGrid() {
+  const g = $("grid");
+  const avail = Math.min(document.documentElement.clientWidth - 40, 528);
+  const size = Math.max(22, Math.min(44, Math.floor(avail / P.cols)));
+  g.style.width = P.cols * size + "px"; g.style.height = P.rows * size + "px";
+  g.innerHTML = "";
+  const ring = {}; P.data.s.forEach(([r, c], i) => { ring[r + "," + c] = i + 1; });
+  for (const k in P.sol) {
+    const [r, c] = k.split(",").map(Number);
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "cell"; b.dataset.k = k;
+    b.style.cssText = "left:" + c * size + "px;top:" + r * size + "px;width:" + (size - 1) + "px;height:" + (size - 1) + "px;font-size:" + Math.round(size * 0.56) + "px";
+    b.innerHTML = (P.num[k] ? '<span class="n">' + P.num[k] + "</span>" : "") +
+      (ring[k] ? '<span class="ring"></span><span class="k">' + ring[k] + "</span>" : "") + '<span class="l"></span>';
+    b.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1));
+    g.appendChild(b);
+  }
+  paint();
+}
+function renderClues() {
+  for (const d of [0, 1]) {
+    const ol = $(d ? "clD" : "clA"); ol.innerHTML = "";
+    P.words.filter(w => w.d === d).forEach(w => {
+      const li = document.createElement("li"), b = document.createElement("button");
+      b.type = "button"; b.innerHTML = "<b></b><span></span>";
+      b.children[0].textContent = w.n; b.children[1].textContent = w.clue;
+      b.onclick = () => { select(w, w.cells.find(k => !fill[k]) || w.cells[0]); $("grid").scrollIntoView({ block: "center", behavior: "smooth" }); };
+      li.appendChild(b); ol.appendChild(li); w.li = li;
+    });
+  }
+}
+function renderSlots() {
+  const s = P.data.s; $("slotSec").hidden = !s.length;
+  $("slots").innerHTML = s.map((_, i) => '<div class="slot"><span></span><small>' + (i + 1) + "</small></div>").join("");
+}
+function paint() {
+  const inw = new Set(sel ? sel.w.cells : []);
+  for (const b of $("grid").children) {
+    const k = b.dataset.k;
+    b.querySelector(".l").textContent = fill[k] || "";
+    b.classList.toggle("inword", inw.has(k));
+    b.classList.toggle("cur", !!sel && sel.k === k);
+    b.classList.toggle("done", solved);
+  }
+  P.words.forEach(w => {
+    w.li.classList.toggle("on", !!sel && sel.w === w);
+    w.li.classList.toggle("solved", w.cells.every(k => fill[k] === P.sol[k]));
+  });
+  [...$("slots").children].forEach((el, i) => { el.firstChild.textContent = fill[P.data.s[i].join(",")] || ""; });
+  if (sel) $("curClue").textContent = sel.w.n + (sel.w.d ? " down. " : " across. ") + sel.w.clue;
+}
+function select(w, k) { sel = { w, k }; paint(); }
+$("grid").addEventListener("click", e => {
+  const b = e.target.closest(".cell"); if (!b) return;
+  const k = b.dataset.k, ws = P.words.filter(w => w.cells.includes(k));
+  let w = ws.find(x => sel && x.d === sel.w.d) || ws[0];
+  if (sel && sel.k === k && ws.length > 1) w = ws.find(x => x !== sel.w);
+  select(w, k);
+});
+function step(delta) {
+  const i = P.words.indexOf(sel.w), w = P.words[(i + delta + P.words.length) % P.words.length];
+  select(w, w.cells.find(k => !fill[k]) || w.cells[0]);
+}
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+function type(ch) {
+  if (!sel || solved) return;
+  const cells = sel.w.cells, i = cells.indexOf(sel.k);
+  if (ch === "BACK") {
+    if (fill[sel.k]) delete fill[sel.k];
+    else if (i > 0) { sel.k = cells[i - 1]; delete fill[sel.k]; }
+  } else {
+    fill[sel.k] = ch;
+    const el = $("grid").querySelector('[data-k="' + sel.k + '"]');
+    el.classList.remove("wrong", "pop"); void el.offsetWidth; el.classList.add("pop");
+    if (i < cells.length - 1) sel.k = cells[i + 1];
+    else if (cells.every(k => fill[k])) { const nx = P.words.find(w => w.cells.some(k => !fill[k])); if (nx) sel = { w: nx, k: nx.cells.find(k => !fill[k]) }; }
+  }
+  $("grid").querySelector('[data-k="' + sel.k + '"]').classList.remove("wrong");
+  if (!creator) store.set(progKey(), fill);
+  paint(); checkSolved(false);
+}
+function checkSolved(quiet) {
+  if (solved || !Object.keys(P.sol).every(k => fill[k] === P.sol[k])) return;
+  solved = true; paint();
+  $("ovSecret").hidden = !P.data.h; $("ovSecret").textContent = P.data.h;
+  $("ovMsg").textContent = P.data.m || "You solved it.";
+  $("ovFrom").textContent = P.data.f ? "From " + P.data.f : ""; $("ovFrom").hidden = !P.data.f;
+  $("ovMake").hidden = creator;
+  setTimeout(() => { $("over").hidden = false; $("ovClose").focus(); if (!quiet) confetti(); }, quiet ? 0 : 500);
+}
+$("check").onclick = () => {
+  let bad = 0;
+  for (const b of $("grid").children) {
+    const k = b.dataset.k, wrong = !!fill[k] && fill[k] !== P.sol[k];
+    b.classList.toggle("wrong", wrong); if (wrong) bad++;
+  }
+  $("check").textContent = bad ? bad + (bad > 1 ? " letters are wrong" : " letter is wrong") : "No wrong letters so far";
+  setTimeout(() => { $("check").textContent = "Check my letters"; }, 2500);
+};
+$("ovClose").onclick = () => { $("over").hidden = true; };
+$("ovMake").onclick = $("makeOwn").onclick = () => { if (!store.get("cn-draft")) draft = { to: "", from: "", secret: "", msg: "", items: [["", ""], ["", ""], ["", ""], ["", ""]] }; showMake(); };
+$("edit").onclick = showMake;
+$("reshuffle").onclick = async () => { const d = generate(); if (d) await openPuzzle(d, true); else showMake(); };
+$("share").onclick = async () => {
+  let framed = true; try { framed = window.top !== window.self; } catch (e) {}
+  const text = framed ? "p-" + code : location.href;
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+  const out = $("shareOut"); out.hidden = false;
+  out.textContent = framed
+    ? (ok ? "Puzzle code copied. " : "") + "In this preview, share the page with its own Share button, or send this code: " + text
+    : (ok ? "Link copied. " : "Copy this link: ") + text;
+};
+
+/* keyboard */
+["QWERTYUIOP", "ASDFGHJKL", "<ZXCVBNM"].forEach(rowS => {
+  const r = document.createElement("div"); r.className = "r";
+  for (const ch of rowS) {
+    const b = document.createElement("button"); b.type = "button";
+    if (ch === "<") { b.className = "wide"; b.innerHTML = "&#9003;"; b.setAttribute("aria-label", "Delete"); b.dataset.ch = "BACK"; }
+    else { b.textContent = ch; b.dataset.ch = ch; }
+    r.appendChild(b);
+  }
+  $("kb").appendChild(r);
+});
+$("kb").addEventListener("click", e => { const b = e.target.closest("button"); if (b) type(b.dataset.ch); });
+document.addEventListener("keydown", e => {
+  if ($("play").hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!$("over").hidden) { if (e.key === "Escape") $("over").hidden = true; return; }
+  if (/^[a-zA-Z]$/.test(e.key)) { type(e.key.toUpperCase()); e.preventDefault(); }
+  else if (e.key === "Backspace") { type("BACK"); e.preventDefault(); }
+  else if (e.key === "Tab") { step(e.shiftKey ? -1 : 1); e.preventDefault(); }
+  else if (e.key.startsWith("Arrow") && sel) {
+    const [r, c] = sel.k.split(",").map(Number);
+    const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    const k = (r + d[0]) + "," + (c + d[1]);
+    if (k in P.sol) { const ws = P.words.filter(w => w.cells.includes(k)); select(ws.find(w => w.d === (d[0] ? 1 : 0)) || ws[0], k); }
+    e.preventDefault();
+  }
+});
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (P && !$("play").hidden) renderGrid(); }, 150); });
+
+/* confetti */
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = $("confetti"), ctx = cv.getContext("2d");
+  cv.hidden = false; cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ["#f4b400", "#14213d", "#e85d4a", "#2a9d8f", "#ffffff"];
+  const ps = Array.from({ length: 110 }, () => ({ x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.5, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, s: 5 + Math.random() * 6, a: Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)] }));
+  const t0 = performance.now();
+  (function frame(t) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (const p of ps) { p.x += p.vx; p.y += p.vy; p.a += 0.15; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); }
+    if (t - t0 < 3200) requestAnimationFrame(frame); else cv.hidden = true;
+  })(t0);
+}
+
+/* routing */
+async function route() {
+  const h = location.hash.slice(1);
+  if (h.startsWith("p-")) {
+    if (P && h === "p-" + code) return;
+    try { return await openPuzzle(await decodePuzzle(h), false); } catch (e) {}
+  }
+  showMake();
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
