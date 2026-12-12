@@ -318,29 +318,37 @@ SCENES.cards = (ctx, S) => {
   glow(ctx, W / 2, 420, 900, M.glow, 0.16);
   dust(ctx, t, 31, 60, [0, 0, W, H], M.glow, 0.25, 1.6);
   if (P.mood === 'dark') { clouds(ctx, 9, t, { n: 5, y0: 700, y1: 1000, color: '#401010', alpha: 0.5, speed: 12 }); }
-  const cards = P.cards, n = cards.length, lines = S.lines;
-  const off = Math.max(0, lines.length - n);
-  const cw = n === 1 ? 380 : 320, ch = n === 1 ? 480 : 400;
-  cards.forEach(([who, name, role], i) => {
-    const ln = lines[i + off]; const st = ln ? Math.max(0, ln.start - 0.4) : 0.3 + i * 0.6;
-    const a = E.out(clamp((t - st) / 1.0)); if (a <= 0) return;
-    const x = n === 1 ? W / 2 : W / 2 + (i - (n - 1) / 2) * 560;
-    const y = (n === 1 ? 440 : 450) + Math.sin(t * 0.6 + i * 2) * 6;
-    // active card emphasis
-    let act = 1;
-    if (n > 1) {
-      const cur = lines.findIndex(l => t >= l.start - 0.3 && t <= l.end + 0.3);
-      act = (cur === -1 || cur - off < 0) ? 1 : (cur - off === i ? 1 : 0.55);
-    }
-    ctx.save(); ctx.globalAlpha = a * (0.45 + 0.55 * act);
-    const sc = (0.92 + 0.08 * act) * (0.9 + 0.1 * a);
-    ctx.translate(x, y + (1 - a) * 40); ctx.scale(sc, sc);
-    cameo(ctx, 0, 0, cw, ch, who, { bg: M.cam });
-    text(ctx, name, 0, ch / 2 + 92, { fam: 'Cinzel', size: n === 1 ? 50 : 40, weight: 600, ls: 3, color: '#f6e6c0', shadow: 'rgba(0,0,0,0.9)', blur: 12 });
-    const roleLines = wrapLines(ctx, role, 480, { size: 32, style: 'italic' });
-    roleLines.forEach((rl, j) => text(ctx, rl, 0, ch / 2 + 140 + j * 36, { size: 32, style: 'italic', color: rgba('#ead9b8', 0.9) }));
-    ctx.restore();
-  });
+  const lines = S.lines;
+  // the first line only introduces the set when its id is 'intro'; otherwise card i goes with line i
+  const off = lines[0] && lines[0].id === 'intro' ? 1 : 0;
+  // enemies_now: on the last line the three men give way to Mercédès and Albert
+  const swapAt = S.id === 'enemies_now' ? S.at('albert') : null, sw = swapAt != null ? smooth(clamp((t - swapAt + 0.4) / 0.8)) : 0;
+  const drawSet = (cards, fade, lineOf) => {
+    const n = cards.length, cw = n === 1 ? 380 : 320, ch = n === 1 ? 480 : 400, gap = n === 2 ? 600 : 560;
+    cards.forEach(([who, name, role], i) => {
+      const ln = lineOf(i); const st = ln ? Math.max(0, ln.start - 0.4) : 0.3 + i * 0.6;
+      const a = E.out(clamp((t - st) / 1.0)) * fade; if (a <= 0.003) return;
+      const x = n === 1 ? W / 2 : W / 2 + (i - (n - 1) / 2) * gap;
+      const y = (n === 1 ? 440 : 450) + Math.sin(t * 0.6 + i * 2) * 6;
+      // active card emphasis
+      let act = 1;
+      if (n > 1 && lineOf === mainLine) {
+        const cur = lines.findIndex(l => t >= l.start - 0.3 && t <= l.end + 0.3);
+        act = (cur === -1 || cur - off < 0 || cur - off >= n) ? 1 : (cur - off === i ? 1 : 0.55);
+      }
+      ctx.save(); ctx.globalAlpha = a * (0.45 + 0.55 * act);
+      const sc = (0.92 + 0.08 * act) * (0.9 + 0.1 * a);
+      ctx.translate(x, y + (1 - a) * 40); ctx.scale(sc, sc);
+      cameo(ctx, 0, 0, cw, ch, who, { bg: M.cam });
+      text(ctx, name, 0, ch / 2 + 92, { fam: 'Cinzel', size: n === 1 ? 50 : 40, weight: 600, ls: 3, color: '#f6e6c0', shadow: 'rgba(0,0,0,0.9)', blur: 12 });
+      const roleLines = wrapLines(ctx, role, 480, { size: 32, style: 'italic' });
+      roleLines.forEach((rl, j) => text(ctx, rl, 0, ch / 2 + 140 + j * 36, { size: 32, style: 'italic', color: rgba('#ead9b8', 0.9) }));
+      ctx.restore();
+    });
+  };
+  const mainLine = (i) => lines[i + off];
+  drawSet(P.cards, 1 - sw, mainLine);
+  if (sw > 0) drawSet([['mercedes_old', 'Mercédès', 'Countess de Morcerf, his wife'], ['albert', 'Albert de Morcerf', 'Their son']], sw, () => ({ start: swapAt }));
 };
 
 // ------------------------------------------------------------ quote card
@@ -519,7 +527,12 @@ SCENES.web = (ctx, S) => {
   } else {
     // the method: three enemies, three buried secrets
     const items = [['fernand_old', 'Morcerf', 'Janina', 'a betrayal in Greece'], ['danglars_old', 'Danglars', 'Money', 'his only love'], ['villefort_old', 'Villefort', 'Auteuil', 'a child in a garden']];
-    profile(ctx, W / 2, 160, 0, 'count');
+    // the Count looks down on all three
+    const pa = smooth(clamp((t - 0.2) / 1.2));
+    ctx.save(); ctx.globalAlpha = 0.85 * pa; profile(ctx, W / 2 - 30, 92, 86, 'count', '#c9a560'); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.35 * pa; ctx.strokeStyle = PAL.gold; ctx.lineWidth = 2; ctx.setLineDash([3, 9]);
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(W / 2, 228); ctx.lineTo(420 + i * 540, 272); ctx.stroke(); }
+    ctx.restore();
     items.forEach(([k, name, secret, sub], i) => {
       const x = 420 + i * 540, y = 420;
       const a = E.out(clamp((t - 0.5 - i * 0.7) / 1)); if (a <= 0) return;

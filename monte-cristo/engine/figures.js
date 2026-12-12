@@ -209,7 +209,7 @@ function figureShape(ctx, x, y, h, o) {
       ctx.fillRect(hx - 2.6 * u, hy2 + 3 * u, 5.2 * u, 7 * u);
       if (o.glowProp !== false) { ctx.save(); ctx.scale(dir, 1); glow(ctx, dir * hx, hy2 + 6.5 * u, 150 * u, '#ffb54d', 0.5); glow(ctx, dir * hx, hy2 + 6.5 * u, 16 * u, '#fff0c0', 0.9); ctx.restore(); }
     }
-    else if (prop === 'knife') { ctx.save(); ctx.lineWidth = 1.2 * u; ctx.beginPath(); ctx.moveTo(hx, hy2); ctx.lineTo(hx + 8 * u, hy2 - 3.5 * u); ctx.stroke(); ctx.restore(); }
+    else if (prop === 'knife') { ctx.save(); if (o.propColor) ctx.strokeStyle = o.propColor; ctx.lineWidth = 1.2 * u; ctx.beginPath(); ctx.moveTo(hx, hy2); ctx.lineTo(hx + 8 * u, hy2 - 3.5 * u); ctx.stroke(); ctx.restore(); }
     else if (prop === 'spade') { ctx.save(); ctx.lineWidth = 1.5 * u; ctx.beginPath(); ctx.moveTo(hx - 2 * u, hy2 - 8 * u); ctx.lineTo(hx + 9 * u, hy2 + 22 * u); ctx.stroke(); ctx.beginPath(); ctx.moveTo(hx + 6 * u, hy2 + 20 * u); ctx.lineTo(hx + 14 * u, hy2 + 17 * u); ctx.lineTo(hx + 16 * u, hy2 + 27 * u); ctx.lineTo(hx + 10.5 * u, hy2 + 30 * u); ctx.fill(); ctx.restore(); }
     else if (prop === 'letter') { ctx.save(); ctx.fillStyle = o.letterColor || '#efe3c4'; ctx.translate(hx, hy2); ctx.rotate(-0.3); ctx.fillRect(-1 * u, -7 * u, 9 * u, 7 * u); ctx.restore(); }
     else if (prop === 'pistol') { ctx.save(); ctx.translate(hx, hy2); ctx.rotate(-(P.nua + P.nfa) + Math.PI / 2); ctx.fillRect(0, -1 * u, 9 * u, 2 * u); ctx.fillRect(-1.2 * u, -1 * u, 2.6 * u, 5 * u); ctx.restore(); }
