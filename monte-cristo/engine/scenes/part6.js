@@ -239,6 +239,18 @@ SCENES.islandNight = (ctx, S) => {
   vignette(ctx, 0.5);
 };
 
+// draw a scene once into a spare canvas, then lay it down with a single blur pass
+// (a blur filter on the target itself would blur every small shape separately, which is very slow)
+let BLUR6 = null;
+function blurredInto(g, px, under, draw) {
+  if (!BLUR6) { BLUR6 = document.createElement('canvas'); BLUR6.width = W; BLUR6.height = H; }
+  const b = BLUR6.getContext('2d');
+  b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.filter = 'none'; b.clearRect(0, 0, W, H);
+  b.save(); draw(b); b.restore();
+  g.save(); g.fillStyle = under; g.fillRect(-20, -20, W + 40, H + 40);
+  g.filter = `blur(${px}px)`; g.drawImage(BLUR6, -3 * px, -3 * px, W + 6 * px, H + 6 * px); g.restore();
+}
+
 // ------------------------------------------------------------ the letter, then the white sail
 SCENES.finale = (ctx, S) => {
   if (S.P.phase === 'sail') return finaleSail(ctx, S);
@@ -273,7 +285,7 @@ SCENES.finale = (ctx, S) => {
     }],
     [l1 - 0.8, (g) => {
       // the letter itself
-      g.save(); g.filter = 'blur(10px)'; seaScene(g, S, 'dawn', { hy: 560 }); g.restore();
+      blurredInto(g, 10, '#3a3040', (b) => seaScene(b, S, 'dawn', { hy: 560 }));
       g.fillStyle = rgba('#0a0610', 0.35); g.fillRect(0, 0, W, H);
       g.save(); camKeys(g, t, [[l1 - 0.8, 1.0, 960, 540], [l2e, 1.045, 960, 560]], false);
       g.translate(960, 540); g.rotate(-0.012);
