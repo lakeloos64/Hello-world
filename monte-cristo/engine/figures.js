@@ -45,6 +45,21 @@ function shoulderAt(x, y, h, P, dir = 1, bob = 0) {
   const sx = 0.3 * u, dy = -27 * u, c = Math.cos(lean), s = Math.sin(lean);
   return [x + dir * (sx * c - dy * s), y + bob + hipY + sx * s + dy * c];
 }
+// world position of a point on the head: (fx, fy) in head units from its centre, turned with head tilt and lean
+function headAt(x, y, h, P, dir = 1, bob = 0, fx = 0, fy = 0) {
+  const u = h / 100, lean = P.lean || 0, crouch = P.crouch || 0, sit = P.sit || 0, kneel = P.kneel || 0, th = P.head || 0;
+  const hipY = lerp(lerp(-50 * u + crouch * 18 * u, -26 * u, sit), -27 * u, kneel);
+  const vx = 0.8 * u + fx * u, vy = -7.6 * u + fy * u, ct = Math.cos(th), st = Math.sin(th);
+  const lx = 0.6 * u + vx * ct - vy * st, ly = hipY - 31 * u + vx * st + vy * ct;
+  const c = Math.cos(lean), s = Math.sin(lean), dy = ly - hipY;
+  return [x + dir * (lx * c - dy * s), y + bob + hipY + lx * s + dy * c];
+}
+// set both arms so the hands go to two points (near hand to n, far hand to f)
+function armsTo(x, y, h, P, dir, n, f) {
+  if (n) { const a = reach(x, y, h, P, n[0], n[1], dir); P.nua = a.ua; P.nfa = a.fa; }
+  if (f) { const a = reach(x, y, h, P, f[0], f[1], dir); P.fua = a.ua; P.ffa = a.fa; }
+  return P;
+}
 // arm angles {ua, fa} that put the hand on (tx, ty); elbow bends the natural way where it can
 function reach(x, y, h, P, tx, ty, dir = 1, bob = 0) {
   const u = h / 100, lean = P.lean || 0;

@@ -577,11 +577,13 @@ function beats(ctx, S, list, fade = 0.5, mode = 'cross') {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = E.sine(k); ctx.drawImage(SBUF, 0, 0); ctx.restore();
 }
 // zoom keyframes: [[t, zoom, cx, cy], ...] -> applies the transform
-function camKeys(ctx, t, keys) {
+function camKeys(ctx, t, keys, fit = false) {
   let a = keys[0], b = keys[0], k = 0;
   if (t >= keys[keys.length - 1][0]) { a = b = keys[keys.length - 1]; }
   else for (let i = 0; i < keys.length - 1; i++) if (t >= keys[i][0] && t < keys[i + 1][0]) { a = keys[i]; b = keys[i + 1]; k = E.inOut((t - a[0]) / (b[0] - a[0])); break; }
-  const z = lerp(a[1], b[1], k), cx = lerp(a[2], b[2], k), cy = lerp(a[3], b[3], k);
+  const z = lerp(a[1], b[1], k); let cx = lerp(a[2], b[2], k), cy = lerp(a[3], b[3], k);
+  // fit: never let the view run past the edges of the drawn frame
+  if (fit && z >= 1) { const hw = W / (2 * z), hh = H / (2 * z); cx = clamp(cx, hw, W - hw); cy = clamp(cy, hh, H - hh); }
   ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-cx, -cy);
   return z;
 }

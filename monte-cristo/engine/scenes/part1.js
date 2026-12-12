@@ -61,7 +61,7 @@ SCENES.harbor = (ctx, S) => {
   const id = S.id;
   ctx.save();
   if (id === 'harbor_arrival') camKeys(ctx, t, [[0, 1.0, 960, 540], [8.5, 1.05, 1000, 560], [13.5, 1.5, 1060, 540], [20, 1.62, 1060, 540]]);
-  else if (id === 'new_pharaon') camKeys(ctx, t, [[0, 1.05, 860, 560], [8.2, 1.12, 900, 560], [10.0, 1.55, 1500, 700], [14, 1.6, 1520, 700]]);
+  else if (id === 'new_pharaon') camKeys(ctx, t, [[0, 1.05, 860, 560], [8.2, 1.12, 900, 560], [10.0, 1.55, 1300, 700], [14, 1.6, 1320, 700]], true);
   else camKeys(ctx, t, [[0, 1.08, 960, 560], [9, 1.0, 960, 540]]);
   vgrad(ctx, SK, -200, hy + 2);
   if (tod === 'sunrise') sun(ctx, 1230, hy - 30, 50, '#fff0c8', 0.95);
