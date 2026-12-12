@@ -412,11 +412,11 @@ SCENES.treasure = (ctx, S) => { ctx.save(); if (S.P.phase === 'rock') treasureRo
 // ------------------------------------------------------------ what he finds in Marseille
 function graveStone(ctx, x, y, s, name) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  ctx.fillStyle = '#3c3f46'; ctx.beginPath(); ctx.moveTo(-70, 0); ctx.lineTo(-70, -150); ctx.quadraticCurveTo(-70, -200, 0, -205); ctx.quadraticCurveTo(70, -200, 70, -150); ctx.lineTo(70, 0); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(-70, -150, 8, 150);
+  ctx.fillStyle = '#3c3f46'; ctx.beginPath(); ctx.moveTo(-104, 0); ctx.lineTo(-104, -150); ctx.quadraticCurveTo(-104, -212, 0, -218); ctx.quadraticCurveTo(104, -212, 104, -150); ctx.lineTo(104, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(-104, -150, 8, 150);
   ctx.restore();
-  text(ctx, name, x, y - 120 * s, { fam: 'Cinzel', size: 24 * s, color: 'rgba(225,228,235,0.75)', ls: 2 });
-  text(ctx, '1771 — 1816', x, y - 86 * s, { fam: 'Cormorant Garamond', size: 20 * s, color: 'rgba(225,228,235,0.6)' });
+  text(ctx, name, x, y - 128 * s, { fam: 'Cinzel', size: 21 * s, color: 'rgba(225,228,235,0.75)', ls: 1.5, alpha: 1 });
+  text(ctx, '1771 — 1816', x, y - 94 * s, { fam: 'Cormorant Garamond', size: 19 * s, color: 'rgba(225,228,235,0.6)', alpha: 1 });
 }
 function chairSide(ctx, x, y, s, color, dir = -1) {
   // a plain chair seen from the side; the back is behind the sitter
