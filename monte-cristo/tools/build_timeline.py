@@ -189,8 +189,24 @@ def subtitles(shots):
                 t0 += cd
     out = []
     for i, (a, b, txt) in enumerate(entries, 1):
-        out.append(f"{i}\n{srt_time(a)} --> {srt_time(min(b + 0.15, b + 0.5))}\n{txt}\n")
+        # hold each cue a little after the voice stops, but never past the start of the next one
+        end = b + 0.15
+        if i < len(entries):
+            end = min(end, entries[i][0] - 0.04)
+        out.append(f"{i}\n{srt_time(a)} --> {srt_time(max(end, a + 0.5))}\n{two_lines(txt)}\n")
     return "\n".join(out)
+
+
+def two_lines(txt, width=42):
+    # break a long cue into two lines of similar length, at the space nearest the middle
+    if len(txt) <= width:
+        return txt
+    mid = len(txt) // 2
+    spaces = [i for i, ch in enumerate(txt) if ch == " "]
+    if not spaces:
+        return txt
+    cut = min(spaces, key=lambda i: abs(i - mid))
+    return txt[:cut] + "\n" + txt[cut + 1:]
 
 
 def main():
