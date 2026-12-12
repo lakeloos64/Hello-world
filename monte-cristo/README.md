@@ -18,8 +18,10 @@ Six scenes are fully animated: the betrothal feast and the arrest, the escape fr
 | `render/render.js` | Renders the frames in headless Chromium and encodes them in chunks with x264 |
 | `render/mux.sh` | Joins the chunks and adds the audio and subtitles |
 | `render/share.sh` | Makes a smaller copy (CRF 20, under 500 MiB) |
+| `tools/make_ass.py` | Turns the subtitles into a styled file for drawing them into the picture |
+| `render/subtitled.sh` | Makes a copy with the subtitles drawn into the picture |
 | `render/snap.js` | Renders single frames to PNG for checking |
-| `The_Count_of_Monte_Cristo.srt` | English subtitles |
+| `The_Count_of_Monte_Cristo.srt` | English subtitles, as a separate file |
 | `assets/fonts/` | Google Fonts under the SIL Open Font License (see `FONTS.md`) |
 | `assets/geo/med.json` | Mediterranean coastline from Natural Earth (public domain), taken from the world-atlas package |
 
@@ -44,6 +46,8 @@ python3 -m http.server 8765 &                       # the renderer loads engine/
 node render/render.js --workers 3                   # video chunks in build/chunks/
 bash render/mux.sh The_Count_of_Monte_Cristo_full_quality.mp4
 bash render/share.sh                                # The_Count_of_Monte_Cristo.mp4
+python tools/make_ass.py                            # build/subs.ass
+bash render/subtitled.sh                            # The_Count_of_Monte_Cristo_subtitled.mp4
 ```
 
 `render.js` keeps finished chunks, so a stopped render picks up where it left off. `--from` and `--to` (in seconds) render part of the film.
