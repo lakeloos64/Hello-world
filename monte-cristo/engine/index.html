@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The Count of Monte Cristo — film engine</title>
+<style>
+@font-face { font-family: 'Cinzel'; src: url(../assets/fonts/Cinzel-400.ttf); font-weight: 400; }
+@font-face { font-family: 'Cinzel'; src: url(../assets/fonts/Cinzel-600.ttf); font-weight: 600; }
+@font-face { font-family: 'Cinzel'; src: url(../assets/fonts/Cinzel-700.ttf); font-weight: 700; }
+@font-face { font-family: 'Cinzel'; src: url(../assets/fonts/Cinzel-900.ttf); font-weight: 900; }
+@font-face { font-family: 'Cinzel Decorative'; src: url(../assets/fonts/CinzelDecorative-400.ttf); font-weight: 400; }
+@font-face { font-family: 'Cinzel Decorative'; src: url(../assets/fonts/CinzelDecorative-700.ttf); font-weight: 700; }
+@font-face { font-family: 'Cormorant Garamond'; src: url(../assets/fonts/Cormorant-400.ttf); font-weight: 400; }
+@font-face { font-family: 'Cormorant Garamond'; src: url(../assets/fonts/Cormorant-500.ttf); font-weight: 500; }
+@font-face { font-family: 'Cormorant Garamond'; src: url(../assets/fonts/Cormorant-600.ttf); font-weight: 600; }
+@font-face { font-family: 'Cormorant Garamond'; src: url(../assets/fonts/Cormorant-700.ttf); font-weight: 700; }
+@font-face { font-family: 'Cormorant Garamond'; src: url(../assets/fonts/Cormorant-400i.ttf); font-weight: 400; font-style: italic; }
+@font-face { font-family: 'Cormorant Garamond'; src: url(../assets/fonts/Cormorant-500i.ttf); font-weight: 500; font-style: italic; }
+@font-face { font-family: 'Cormorant Garamond'; src: url(../assets/fonts/Cormorant-600i.ttf); font-weight: 600; font-style: italic; }
+@font-face { font-family: 'IM Fell English'; src: url(../assets/fonts/IMFell-400.ttf); font-weight: 400; }
+@font-face { font-family: 'IM Fell English'; src: url(../assets/fonts/IMFell-400i.ttf); font-weight: 400; font-style: italic; }
+@font-face { font-family: 'IM Fell English SC'; src: url(../assets/fonts/IMFellSC-400.ttf); font-weight: 400; }
+@font-face { font-family: 'Pinyon Script'; src: url(../assets/fonts/PinyonScript.ttf); font-weight: 400; }
+@font-face { font-family: 'Mrs Saint Delafield'; src: url(../assets/fonts/MrsSaintDelafield.ttf); font-weight: 400; }
+@font-face { font-family: 'La Belle Aurore'; src: url(../assets/fonts/LaBelleAurore.ttf); font-weight: 400; }
+@font-face { font-family: 'Reenie Beanie'; src: url(../assets/fonts/ReenieBeanie.ttf); font-weight: 400; }
+html, body { margin: 0; background: #000; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; margin: auto; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="art.js"></script>
+<script src="figures.js"></script>
+<script src="scenes/common.js"></script>
+<script src="scenes/part1.js"></script>
+<script src="scenes/part2.js"></script>
+<script src="scenes/part3.js"></script>
+<script src="scenes/part45.js"></script>
+<script src="scenes/part6.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>
