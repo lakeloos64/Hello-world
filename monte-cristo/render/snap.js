@@ -1,5 +1,6 @@
 // Render individual frames to PNG for visual checks.
-// usage: node render/snap.mjs OUTDIR t1 t2 ... | node render/snap.mjs OUTDIR shot:ID@sec ...
+// usage: node render/snap.js OUTDIR SEC ...       (seconds into the film)
+//        node render/snap.js OUTDIR SHOTID@SEC ... (seconds into a shot, e.g. plea@4)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
